@@ -1,0 +1,12 @@
+{
+  "status": true,
+  "data": {
+    "LinkType": "gpon",
+    "LinkState": "down",
+    "MACAddress": "02:00:5E:10:00:03",
+    "Protocol": "dhcp",
+    "ConnectionState": "Init",
+    "LastConnectionError": "ERROR_NO_CARRIER",
+    "IPAddress": "0.0.0.0"
+  }
+}

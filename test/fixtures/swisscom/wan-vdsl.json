@@ -1,0 +1,16 @@
+{
+  "status": true,
+  "data": {
+    "LinkType": "vdsl",
+    "LinkState": "up",
+    "MACAddress": "02:00:5E:10:00:04",
+    "Protocol": "ppp",
+    "ConnectionState": "Connected",
+    "LastConnectionError": "None",
+    "IPAddress": "",
+    "RemoteGateway": "",
+    "DNSServers": "",
+    "IPv6Address": "",
+    "IPv6DelegatedPrefix": ""
+  }
+}

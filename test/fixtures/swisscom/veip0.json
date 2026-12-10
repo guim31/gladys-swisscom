@@ -1,0 +1,21 @@
+{
+  "status": {
+    "Name": "veip0",
+    "Enable": true,
+    "Status": true,
+    "Flags": "veip netdev up wan",
+    "PonMode": "GPON",
+    "SerialNumber": "ARCATEST0001",
+    "SignalRxPower": -18500,
+    "SignalTxPower": 2100,
+    "Temperature": 45,
+    "Voltage": 3300,
+    "Bias": 12000,
+    "DownstreamMaxRate": 2488320,
+    "UpstreamMaxRate": 1244160,
+    "DownstreamCurrRate": 2488320,
+    "UpstreamCurrRate": 1244160,
+    "ONUState": "O5_Operation",
+    "RegistrationID": ""
+  }
+}

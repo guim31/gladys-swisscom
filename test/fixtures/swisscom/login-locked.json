@@ -1,0 +1,11 @@
+{
+  "status": null,
+  "errors": [
+    {
+      "error": 13,
+      "description": "Permission denied",
+      "info": "",
+      "waittime": 60
+    }
+  ]
+}
