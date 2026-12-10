@@ -1,0 +1,9 @@
+{
+  "status": true,
+  "data": {
+    "LinkType": "ethernet",
+    "LinkState": "up",
+    "Protocol": "dhcp",
+    "ConnectionState": "Bound"
+  }
+}

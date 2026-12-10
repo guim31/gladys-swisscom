@@ -1,0 +1,36 @@
+{
+  "status": [
+    {
+      "Key": "AA:AA:AA:AA:AA:01",
+      "DiscoverySource": "selflan",
+      "Name": "laptop",
+      "DeviceType": "Computer",
+      "Active": true,
+      "Tags": "lan edev mac physical eth ipv4",
+      "FirstSeen": "2026-01-10T08:00:00Z",
+      "LastConnection": "2026-12-01T09:58:00Z",
+      "LastChanged": "2026-12-01T09:58:00Z",
+      "Master": "",
+      "PhysAddress": "AA:AA:AA:AA:AA:01",
+      "InterfaceName": "eth1",
+      "IPAddress": "192.0.2.20",
+      "Layer2Interface": "eth1"
+    },
+    {
+      "Key": "AA:AA:AA:AA:AA:07",
+      "DiscoverySource": "selflan",
+      "Name": "printer",
+      "DeviceType": "Computer",
+      "Active": false,
+      "Tags": "lan edev mac physical eth ipv4",
+      "FirstSeen": "2026-01-10T08:00:00Z",
+      "LastConnection": "2026-12-01T09:58:00Z",
+      "LastChanged": "2026-12-01T09:58:00Z",
+      "Master": "",
+      "PhysAddress": "AA:AA:AA:AA:AA:07",
+      "InterfaceName": "eth2",
+      "IPAddress": "192.0.2.40",
+      "Layer2Interface": "eth2"
+    }
+  ]
+}

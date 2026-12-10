@@ -32,14 +32,21 @@ pushing.
 
 ```
 index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
+src/app.js                        registers every SDK handler on the hub (tests drive the same wiring)
+src/hub.js                        the reading timer, presence, scene events, states, status, reports
+src/devices.js                    the Gladys devices (box, network devices) and feature names
+src/presence.js                   presence with a departure delay
+src/swisscom/client.js            read-only client of /ws (anonymous calls, session, login lock)
+src/swisscom/model.js             what is kept of the answers of the box
+src/swisscom/http.js              the network seam (node:http / node:https)
+src/swisscom/errors.js            error kinds the user can act on
 src/scenes.js                     scene action handlers (manifest `scene_actions`)
 src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+src/texts.js                      texts sent to Gladys (status, errors, report), four languages
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
+docs/{en,fr,de,es,it}.md          user documentation, re-hosted by Gladys (en/fr mandatory)
+test/helpers/fakeBox.js           a faithful in-memory Internet-Box
 test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
@@ -259,3 +266,34 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## Swisscom Internet-Box (cette intégration)
+
+- **API** : pile SoftAtHome « sysbus », comme la Livebox. Tout passe par `POST /ws`, corps
+  `{ service, method, parameters }`, type `application/x-sah-ws-4-call+json`. `DeviceInfo:get`,
+  `NMC:getWANStatus`, `NeMo.Intf.dsl0:getMIBs` (`{ mibs: 'dsl' }`) et `NeMo.Intf.veip0:get`
+  répondent sans session ; `Devices:get` (`expression: 'lan and not self'`) en exige une.
+- **Session** : `sah.Device.Information:createContext` avec `Authorization: X-Sah-Login`, utilisateur
+  `admin`, `applicationName: 'webui'`. Réponse `data.contextID` et cookie `<id>/sessid` ; renvoyer
+  `Authorization: X-Sah <ctx>`, `X-Context`, les cookies (plus `<id>/context=<ctx>`, anti-CSRF des
+  écritures, inoffensif en lecture). La box ferme une session inactive après 600 s puis répond 401 :
+  une reconnexion, un nouvel essai. La session est gardée entre deux relevés.
+- **Mot de passe** : refusé = 401 sur createContext ; après cinq refus de suite, la box bloque les
+  connexions et l'annonce dans `errors[0].waittime` (secondes). Ne jamais réessayer avant une heure
+  (ou le délai annoncé), sauf configuration enregistrée ou « Tester la connexion ».
+- **HTTPS** : les firmwares récents ne servent `/ws` qu'en HTTPS (certificat de
+  `internetbox.swisscom.ch`, invérifiable sur une IP locale) ; les anciens (Internet-Box 2) en HTTP.
+  Sans schéma tapé, le client essaie HTTPS puis HTTP et garde celui qui répond.
+- **Liste des appareils** : elle contient aussi les interfaces de la box (`ETH0`, `wl0`), ses
+  points d'accès (`vap`) et ses comptes téléphoniques (`voice`) : ne garder que les entrées à clé MAC,
+  tag `lan`, sans `self`, `interface`, `vap` ni `voice`. Une box inconnue nomme l'appareil par sa MAC.
+- **Identité de la box** : `external_id` constant (`internet-box`), comme gladys-speedport après sa
+  1.0.0 : une adresse qui change ou un relevé sans `BaseMAC` ne doit pas créer d'appareil. Une autre
+  `BaseMAC` (ou un autre numéro de série) remet les relevés à zéro.
+- **Lecture seule** : aucune méthode d'écriture (Wi-Fi, redémarrage) n'est implémentée ; un test
+  liste toutes les méthodes appelées.
+- **Fixtures** : pas de capture réelle publiée ; elles sont construites d'après les champs publiés
+  par python-swisscom-internet-box, pyinternetbox, internetbox2-exporter et Swisscom-Internet-Box-2
+  (crédits dans le README). À confirmer sur une vraie box.
+- `countries: ["CH"]` impose `gladys_version >=5.3.0`. Doc italienne en plus (`docs/it.md`), que le
+  store ne publie pas encore (`DOCS_OPTIONAL_LANGUAGES` = de, es).

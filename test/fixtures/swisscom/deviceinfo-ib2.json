@@ -1,0 +1,18 @@
+{
+  "status": {
+    "Manufacturer": "Askey",
+    "ManufacturerOUI": "001E80",
+    "ModelName": "Internet-Box 2",
+    "Description": "SG2-NP-00",
+    "ProductClass": "RTV1905VW",
+    "SerialNumber": "IB2TEST0000002",
+    "HardwareVersion": "RTV1905VW-D",
+    "SoftwareVersion": "10.04.38",
+    "RescueVersion": "10.04.38",
+    "ModemFirmwareVersion": "",
+    "UpTime": 86400,
+    "DeviceStatus": "Up",
+    "NumberOfReboots": 3,
+    "BaseMAC": "02:00:5E:10:00:02"
+  }
+}

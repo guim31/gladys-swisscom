@@ -1,0 +1,8 @@
+{
+  "status": 0,
+  "data": {
+    "contextID": "FAKECONTEXT",
+    "username": "admin",
+    "groups": "http,admin"
+  }
+}

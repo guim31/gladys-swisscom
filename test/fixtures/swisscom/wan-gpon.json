@@ -1,0 +1,16 @@
+{
+  "status": true,
+  "data": {
+    "LinkType": "gpon",
+    "LinkState": "up",
+    "MACAddress": "02:00:5E:10:00:03",
+    "Protocol": "dhcp",
+    "ConnectionState": "Bound",
+    "LastConnectionError": "None",
+    "IPAddress": "",
+    "RemoteGateway": "",
+    "DNSServers": "",
+    "IPv6Address": "",
+    "IPv6DelegatedPrefix": ""
+  }
+}

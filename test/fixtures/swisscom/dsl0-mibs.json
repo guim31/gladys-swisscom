@@ -1,0 +1,30 @@
+{
+  "status": {
+    "dsl": {
+      "dsl0": {
+        "LastChangeTime": 182733,
+        "LastChange": 2194,
+        "LinkStatus": "Up",
+        "UpstreamCurrRate": 31990,
+        "DownstreamCurrRate": 109987,
+        "UpstreamMaxRate": 42212,
+        "DownstreamMaxRate": 134116,
+        "UpstreamNoiseMargin": 95,
+        "DownstreamNoiseMargin": 120,
+        "UpstreamAttenuation": 0,
+        "DownstreamAttenuation": 104,
+        "UpstreamLineAttenuation": 0,
+        "DownstreamLineAttenuation": 104,
+        "UpstreamPower": 67,
+        "DownstreamPower": 143,
+        "DataPath": "Interleaved",
+        "InterleaveDepth": 0,
+        "ModulationType": "VDSL",
+        "ModulationHint": "Auto",
+        "StandardUsed": "G.993.2_Annex_B",
+        "CurrentProfile": "17a",
+        "FirmwareVersion": "A2pv6F039x"
+      }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "status": {
+    "Manufacturer": "Arcadyan",
+    "ManufacturerOUI": "0C8E29",
+    "ModelName": "Internet-Box 4",
+    "Description": "Internet-Box 4",
+    "ProductClass": "IB4-00",
+    "SerialNumber": "IB4TEST0000001",
+    "HardwareVersion": "IB4-00",
+    "SoftwareVersion": "14.20.40",
+    "RescueVersion": "14.20.40",
+    "ModemFirmwareVersion": "",
+    "EnabledOptions": "",
+    "AdditionalHardwareVersion": "",
+    "AdditionalSoftwareVersion": "",
+    "SpecVersion": "1.0",
+    "ProvisioningCode": "",
+    "UpTime": 352861,
+    "FirstUseDate": "2025-03-14T09:21:07Z",
+    "DeviceLog": "",
+    "VendorConfigFileNumberOfEntries": 1,
+    "ManufacturerURL": "http://www.arcadyan.com",
+    "Country": "ch",
+    "ExternalIPAddress": "203.0.113.7",
+    "DeviceStatus": "Up",
+    "NumberOfReboots": 12,
+    "UpgradeOccurred": false,
+    "ResetOccurred": false,
+    "RestoreOccurred": false,
+    "X_SOFTATHOME-COM_AdditionalSoftwareVersions": "",
+    "BaseMAC": "02:00:5E:10:00:01"
+  }
+}
