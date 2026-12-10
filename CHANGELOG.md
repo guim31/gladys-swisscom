@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-10
+
 ### Added
 
 - First version: the Swisscom Internet-Box (2, 3, 4, 5, standard, plus,
@@ -25,4 +27,5 @@ the notes of the version's GitHub Release.
 - "Test the connection" action, and documentation in English, French, German,
   Spanish and Italian.
 
-[Unreleased]: https://github.com/guim31/gladys-swisscom/commits/main
+[Unreleased]: https://github.com/guim31/gladys-swisscom/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-swisscom/releases/tag/v1.0.0
