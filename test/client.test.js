@@ -202,8 +202,8 @@ test('an HTTP redirect or page is not taken for the box; a timeout does not fall
     request: async (url, options) => {
       seen.push(url.slice(0, 5));
       if (url.startsWith('https') && seen.length === 1) {
-        const error = new Error('reset');
-        error.code = 'ECONNRESET';
+        const error = new Error('refused');
+        error.code = 'ECONNREFUSED';
         throw error;
       }
       if (url.startsWith('http:')) {
@@ -227,4 +227,16 @@ test('an HTTP redirect or page is not taken for the box; a timeout does not fall
   seen.length = 0;
   assert.equal(await kindOf(slow.client.deviceInfo()), ERROR_KINDS.UNREACHABLE);
   assert.equal(seen.length, 1, 'no second try over HTTP');
+});
+
+test('a 401 with an empty body over HTTPS is the answer: the password is not resent over HTTP', async () => {
+  const urls = [];
+  const { client } = setup({
+    request: async (url) => {
+      urls.push(url);
+      return { status: 401, headers: {}, body: '' };
+    },
+  });
+  assert.equal(await kindOf(client.devices()), ERROR_KINDS.AUTH);
+  assert.deepEqual(urls, ['https://192.0.2.1/ws']);
 });

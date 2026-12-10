@@ -38,7 +38,8 @@ export const CALLS = Object.freeze({
 });
 
 // Socket errors after which the other scheme is tried.
-const FALLBACK_CODES = /^(ECONNREFUSED|ECONNRESET|EPROTO|ERR_SSL.*|HPE_.*)$/;
+// Not ECONNRESET: a reset may come after the box received a login.
+const FALLBACK_CODES = /^(ECONNREFUSED|EPROTO|ERR_SSL.*|HPE_.*)$/;
 
 // Error codes of the box that mean "log in first" (13: Permission denied).
 const PERMISSION_CODES = new Set([13, 196618]);
@@ -139,16 +140,18 @@ export class InternetBoxClient {
           headers,
           timeoutMs: this.timeoutMs,
         });
-        // A redirect or a page that is not JSON: not the web services here.
+        // A redirect, or a 2xx page that is not JSON: not the web services
+        // here. Any 4xx/5xx is the answer (a 401 must never resend a login).
+        const ok = response.status >= 200 && response.status < 300;
         if (
           !last &&
           ((response.status >= 300 && response.status < 400) ||
-            parseJson(response.body) === undefined)
+            (ok && parseJson(response.body) === undefined))
         ) {
           lastResponse = response;
           continue;
         }
-        if (!this.fixedScheme && parseJson(response.body) !== undefined) {
+        if (!this.fixedScheme && ok && parseJson(response.body) !== undefined) {
           this.scheme = scheme;
         }
         return response;
