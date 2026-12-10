@@ -140,7 +140,8 @@ tiempo. Nada sale a Internet.
   integración espera una hora antes de reintentar; guardar la configuración o «Probar la conexión»
   reintenta de inmediato.
 - **Demasiadas contraseñas erróneas**: el router bloquea los accesos un tiempo; la integración
-  espera el retardo que anuncia el router y luego reintenta.
+  espera una hora (o el retardo que anuncia el router, si es mayor), no envía nada mientras tanto,
+  ni siquiera con «Probar la conexión», y luego reintenta; corrija antes la contraseña.
 
 `LOG_LEVEL=debug` muestra cada lectura en los registros de la integración; nunca la contraseña.
 

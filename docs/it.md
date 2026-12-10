@@ -136,8 +136,9 @@ Internet.
 - **Nessuna interfaccia web di Internet-Box a questo indirizzo**: risponde un altro dispositivo.
 - **Password rifiutata dall'Internet-Box**: controllala nell'interfaccia web. Dopo un rifiuto
   l'integrazione aspetta un'ora; salvare la configurazione o «Testa la connessione» riprova subito.
-- **Troppe password errate**: la box rifiuta ogni accesso per un po'; l'integrazione aspetta il
-  tempo annunciato dalla box, poi riprova.
+- **Troppe password errate**: la box rifiuta ogni accesso per un po'; l'integrazione aspetta un'ora
+  (o il tempo annunciato dalla box, se più lungo), non invia nulla nel frattempo, nemmeno con
+  «Testa la connessione», poi riprova; correggi prima la password.
 
 `LOG_LEVEL=debug` mostra ogni lettura nei log dell'integrazione; mai la password.
 

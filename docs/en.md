@@ -130,8 +130,9 @@ passwords in a row make the box refuse logins for a while. Nothing goes to the I
 - **Password refused by the Internet-Box**: check it in the web interface. After a refusal the
   integration waits one hour before trying again; saving the configuration or "Test the connection"
   tries at once.
-- **Too many wrong passwords**: the box refuses any login for a while; the integration waits for
-  the delay the box announces, then tries again.
+- **Too many wrong passwords**: the box refuses any login for a while; the integration waits an hour
+  (or the delay the box announces, if longer), sends nothing during it, even for "Test the
+  connection", then tries again; correct the password first.
 
 `LOG_LEVEL=debug` shows every reading in the logs of the integration; never the password.
 

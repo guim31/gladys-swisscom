@@ -184,10 +184,14 @@ test('the lock of the box is respected: no login until its delay is over', async
   assert.match(w.fake.connectionStatus.message.en, /too many wrong passwords/i);
   const logins = () => box.calls.filter((c) => c.method === 'createContext').length;
   const before = logins();
-  await later(w, 0.5);
-  assert.equal(logins(), before, 'waits for the 60 s announced, 5 min at least');
+  await later(w, 30);
+  assert.equal(logins(), before, 'a lock means a wrong password: an hour at least');
+  const ack = await w.fake.action('test_connection', {});
+  assert.equal(ack.success, false);
+  assert.match(ack.error.fr, /trop de mots de passe/i);
+  assert.equal(logins(), before, '"Test the connection" sends nothing during the lock');
   box.lockAfter = 5;
-  await later(w, 5);
+  await later(w, 31);
   assert.equal(logins(), before + 1);
   assert.equal(w.fake.connectionStatus.connected, true);
 });
@@ -303,4 +307,35 @@ test('the box keeps its id when a reading lacks the base MAC', async (t) => {
   await later(w, 1);
   assert.equal(w.fake.discoveredDevices[0].external_id, id);
   assert.equal(w.hub.box.baseMac, '02:00:5e:10:00:01');
+});
+
+test('saving another setting or Gladys reconnecting keeps the password backoff', async (t) => {
+  const box = new FakeBox({ password: PASSWORD, lockAfter: 50 });
+  const w = await world(t, { device: box, config: baseConfig({ password: 'wrong' }) });
+  assert.equal(box.failures, 1);
+  await w.fake.configUpdated(baseConfig({ password: 'wrong', language: 'fr' }));
+  await w.hub.resync(w.hub.config);
+  assert.equal(box.failures, 1);
+});
+
+test('a box restarted between two readings: nobody leaves, nothing is new', async (t) => {
+  const w = await world(t, { config: baseConfig({ away_delay: 1 }) });
+  await createAll(w);
+  const presence = ids(w.gladys).client(PHONE).feature('presence');
+  w.box.info.status.UpTime = 30;
+  const list = w.box.deviceList.status;
+  w.box.deviceList.status = list.filter((d) => d.Key !== PHONE);
+  await later(w, 2);
+  w.box.deviceList.status = list;
+  await later(w, 1);
+  assert.equal(w.fake.lastState(presence), 1);
+  assert.deepEqual(w.fake.sceneEvents, []);
+});
+
+test('"Read the Internet-Box now" is red when the device list cannot be read', async (t) => {
+  const box = new FakeBox({ password: PASSWORD, lockAfter: 50 });
+  const w = await world(t, { device: box, config: baseConfig({ password: 'wrong' }) });
+  const ack = await w.fake.sceneAction('read_box', {});
+  assert.equal(ack.success, false);
+  assert.match(ack.error.fr, /mot de passe refusé/i);
 });

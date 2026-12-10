@@ -181,3 +181,50 @@ test('helpers: Set-Cookie pairs, lock delay', () => {
   assert.equal(loginWait({ errors: [] }), null);
   assert.equal(loginWait(undefined), null);
 });
+
+test('a refusal announcing waittime 0 is a wrong password, not a lock', async () => {
+  const { client } = setup({
+    request: async () => ({
+      status: 401,
+      headers: {},
+      body: JSON.stringify({ errors: [{ error: 13, waittime: 0 }] }),
+    }),
+  });
+  assert.equal(await kindOf(client.devices()), ERROR_KINDS.AUTH);
+});
+
+test('an HTTP redirect or page is not taken for the box; a timeout does not fall back', async () => {
+  const box = new FakeBox({ scheme: 'https' });
+  const network = createNetwork({ [HOST]: box });
+  const seen = [];
+  const client = new InternetBoxClient({
+    host: HOST,
+    request: async (url, options) => {
+      seen.push(url.slice(0, 5));
+      if (url.startsWith('https') && seen.length === 1) {
+        const error = new Error('reset');
+        error.code = 'ECONNRESET';
+        throw error;
+      }
+      if (url.startsWith('http:')) {
+        return { status: 301, headers: { location: 'https://x/' }, body: '' };
+      }
+      return network.request(url, options);
+    },
+  });
+  assert.equal(await kindOf(client.deviceInfo()), ERROR_KINDS.NOT_BOX);
+  assert.equal(client.scheme, null, 'no scheme kept on a redirect');
+  assert.equal((await client.deviceInfo()).ModelName, 'Internet-Box 4');
+  assert.equal(client.scheme, 'https');
+  const slow = setup({
+    request: async (url) => {
+      seen.push(url);
+      const error = new Error('timeout');
+      error.code = 'ETIMEDOUT';
+      throw error;
+    },
+  });
+  seen.length = 0;
+  assert.equal(await kindOf(slow.client.deviceInfo()), ERROR_KINDS.UNREACHABLE);
+  assert.equal(seen.length, 1, 'no second try over HTTP');
+});

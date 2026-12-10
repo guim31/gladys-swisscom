@@ -140,8 +140,9 @@ Internet.
 - **Mot de passe refusé par l'Internet-Box** : vérifiez-le dans l'interface web. Après un refus,
   l'intégration attend une heure avant de réessayer ; enregistrer la configuration ou « Tester la
   connexion » réessaie tout de suite.
-- **Trop de mots de passe erronés** : la box refuse toute connexion un moment ; l'intégration attend
-  le délai annoncé par la box, puis réessaie.
+- **Trop de mots de passe erronés** : la box refuse toute connexion un moment ; l'intégration attend une
+  heure (ou le délai annoncé par la box, s'il est plus long), n'envoie rien pendant ce temps, même
+  pour « Tester la connexion », puis réessaie ; corrigez d'abord le mot de passe.
 
 `LOG_LEVEL=debug` montre chaque relevé dans les logs de l'intégration ; jamais le mot de passe.
 

@@ -64,6 +64,10 @@ export const HUB_TIMINGS = {
   // Any other unchanged value is published again this often, so Gladys never
   // shows it as "no recent value".
   heartbeatMs: 6 * 60 * 60_000,
+  // Line figures the box refused are asked again this late.
+  lineRetryMs: 60 * 60_000,
+  // A device list refused for another reason than the password: retried this late.
+  protocolRetryMs: 15 * 60_000,
   // A device not listed by the box this long leaves the discovery list.
   clientMemoryMs: 7 * 24 * 60 * 60_000,
 };
@@ -72,8 +76,8 @@ const MAX_STATES_PER_REQUEST = 100;
 const BOX_ID = 'internet-box';
 const MAX_DISCOVERED_CLIENTS = 250;
 
-// Errors of the session that the user must act on (password).
-const SESSION_BLOCKERS = new Set([ERROR_KINDS.AUTH, ERROR_KINDS.LOCKED]);
+// Errors of the device list that the user must see (password, refusal).
+const SESSION_BLOCKERS = new Set([ERROR_KINDS.AUTH, ERROR_KINDS.LOCKED, ERROR_KINDS.PROTOCOL]);
 
 const clientSignature = (config) =>
   JSON.stringify([config.host, config.port, config.scheme, config.password]);
@@ -134,7 +138,8 @@ export class SwisscomHub {
     // A device list was read since the start: later newcomers are new devices.
     this.listedOnce = false;
     // Line figures the box refused (an Internet-Box without them): not asked again.
-    this.lineUnsupported = new Set();
+    /** Line figures the box refused, by kind: asked again after lineRetryMs. */
+    this.lineUnsupported = new Map();
     this.seen = new Set();
     this.hostsRetryAfter = 0;
     this.internetDownSince = null;
@@ -205,9 +210,11 @@ export class SwisscomHub {
       }
       this.snapshot.hostsError = null;
       this.warned.clear();
+      // A new address or password tries at once, even after a refusal. Any
+      // other save (language, delay) or a reconnection of Gladys keeps the
+      // backoff: five wrong passwords lock the logins of the box.
+      this.hostsRetryAfter = 0;
     }
-    // Saving the configuration tries at once, even after a refused password.
-    this.hostsRetryAfter = 0;
     this.presence.awayDelayMs = config.awayDelayMs;
     // The names may have changed.
     this.discoveryKey = null;
@@ -307,7 +314,12 @@ export class SwisscomHub {
   /** The rates of the line, when the box gives them: never a reason to fail. */
   async readLine(status) {
     const kind = status.line;
-    if (!kind || status.linkUp === false || this.lineUnsupported.has(kind)) {
+    const refusedAt = this.lineUnsupported.get(kind);
+    if (
+      !kind ||
+      status.linkUp === false ||
+      (refusedAt !== undefined && this.now() - refusedAt < this.timings.lineRetryMs)
+    ) {
       return;
     }
     // With the session only when one is open: no login is made for the rates.
@@ -325,7 +337,7 @@ export class SwisscomHub {
       // Refused or not understood: this box does not give them. Unreachable
       // or refused without a session: maybe next time.
       if (err.kind === ERROR_KINDS.PROTOCOL || err.kind === ERROR_KINDS.NOT_BOX) {
-        this.lineUnsupported.add(kind);
+        this.lineUnsupported.set(kind, this.now());
       }
       logger.debug(`${this.label()}: rates of the line not read: ${err.message}`);
     }
@@ -412,8 +424,12 @@ export class SwisscomHub {
     if (err.kind === ERROR_KINDS.AUTH) {
       this.hostsRetryAfter = now + this.timings.authRetryMs;
     } else if (err.kind === ERROR_KINDS.LOCKED) {
+      // The lock means a wrong password: retrying as soon as it ends would
+      // only add one more failure. An hour, or the delay announced if longer.
       this.hostsRetryAfter =
-        now + Math.max(this.timings.lockedRetryMs, (err.retryAfterSeconds ?? 0) * 1000);
+        now + Math.max(this.timings.authRetryMs, (err.retryAfterSeconds ?? 0) * 1000);
+    } else if (err.kind === ERROR_KINDS.PROTOCOL) {
+      this.hostsRetryAfter = now + this.timings.protocolRetryMs;
     } else if (err.afterPassword) {
       this.hostsRetryAfter = now + this.timings.lockedRetryMs;
     }
@@ -424,6 +440,15 @@ export class SwisscomHub {
       logger.info(`${this.label()}: connection restored`);
     }
     const first = this.snapshot.reachable !== true && !this.snapshot.error;
+    // A box restarted between two readings: its uptime went down.
+    const previousUptime = this.snapshot.status?.uptimeSeconds;
+    if (
+      typeof previousUptime === 'number' &&
+      typeof status.uptimeSeconds === 'number' &&
+      status.uptimeSeconds < previousUptime
+    ) {
+      this.resumePending = true;
+    }
     const resumed = Boolean(this.snapshot.error) || this.resumePending;
     this.identify(status);
     if (first) {
@@ -814,6 +839,10 @@ export class SwisscomHub {
         this.connectionStatus().message ?? errorMessage(ERROR_KINDS.UNREACHABLE),
       );
     }
+    // Without a readable device list, "0 devices" would be a lie a scene acts on.
+    if (this.config.password && (this.snapshot.hostsError || !this.snapshot.hosts)) {
+      throw new ActionFailure(errorMessage(this.snapshot.hostsError?.kind ?? ERROR_KINDS.PROTOCOL));
+    }
     const { status, hosts } = this.snapshot;
     const followed = this.followedClients();
     return {
@@ -829,6 +858,14 @@ export class SwisscomHub {
   async testConnection() {
     // A reading in progress started before the reset: wait for it, then read again.
     await this.polling?.catch(() => {});
+    // A lock announced by the box is respected even here: a login during it
+    // would only extend it.
+    if (
+      this.snapshot.hostsError?.kind === ERROR_KINDS.LOCKED &&
+      this.now() < this.hostsRetryAfter
+    ) {
+      throw new ActionFailure(errorMessage(ERROR_KINDS.LOCKED));
+    }
     this.hostsRetryAfter = 0;
     await this.pollAll();
     if (!this.ready() || !this.snapshot.reachable) {
@@ -837,7 +874,7 @@ export class SwisscomHub {
       );
     }
     const blocker = this.snapshot.hostsError?.kind;
-    if (SESSION_BLOCKERS.has(blocker)) {
+    if (blocker && this.config.password) {
       throw new ActionFailure(errorMessage(blocker));
     }
     const message = {};

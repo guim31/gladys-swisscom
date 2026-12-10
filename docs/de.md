@@ -140,7 +140,8 @@ sperren. Nichts geht ins Internet.
   wartet die Integration eine Stunde; das Speichern der Konfiguration oder „Verbindung testen“
   versucht es sofort.
 - **Zu viele falsche Passwörter**: Die Box sperrt jede Anmeldung eine Weile; die Integration wartet
-  die von der Box angekündigte Zeit und versucht es dann erneut.
+  eine Stunde (oder die von der Box angekündigte Zeit, wenn länger), sendet währenddessen nichts,
+  auch nicht bei „Verbindung testen“, und versucht es dann erneut; korrigiere zuerst das Passwort.
 
 `LOG_LEVEL=debug` zeigt jede Abfrage in den Protokollen der Integration; nie das Passwort.
 

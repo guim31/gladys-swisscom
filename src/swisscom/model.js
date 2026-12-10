@@ -86,7 +86,8 @@ export function parseWan(data) {
   const state = text(wan.ConnectionState);
   const linkUp = linkState ? linkState === 'up' : null;
   let internet = null;
-  if (state !== null || linkUp !== null) {
+  // Without a connection state, nothing is known (no outage made up).
+  if (state !== null && linkUp !== null) {
     const up =
       state === 'Bound' ||
       state === 'Connected' ||

@@ -37,6 +37,9 @@ export const CALLS = Object.freeze({
   DEVICES: ['Devices', 'get', { expression: 'lan and not self' }],
 });
 
+// Socket errors after which the other scheme is tried.
+const FALLBACK_CODES = /^(ECONNREFUSED|ECONNRESET|EPROTO|ERR_SSL.*|HPE_.*)$/;
+
 // Error codes of the box that mean "log in first" (13: Permission denied).
 const PERMISSION_CODES = new Set([13, 196618]);
 
@@ -70,7 +73,8 @@ export function cookiesOf(headers) {
 export function loginWait(doc) {
   const raw = doc?.errors?.[0]?.waittime;
   const wait = typeof raw === 'string' && /^\s*\d+\s*$/.test(raw) ? Number(raw) : raw;
-  return typeof wait === 'number' && Number.isFinite(wait) ? Math.max(0, Math.ceil(wait)) : null;
+  // 0 is no lock: a plain refusal, handled as a wrong password.
+  return typeof wait === 'number' && Number.isFinite(wait) && wait > 0 ? Math.ceil(wait) : null;
 }
 
 /** "Permission denied (Devices)", from the errors array of an answer. */
@@ -125,7 +129,9 @@ export class InternetBoxClient {
   async post(body, headers, where) {
     const schemes = this.scheme ? [this.scheme] : ['https', 'http'];
     let lastError;
-    for (const scheme of schemes) {
+    let lastResponse;
+    for (const [index, scheme] of schemes.entries()) {
+      const last = index === schemes.length - 1;
       try {
         const response = await this.request(this.url(scheme), {
           method: 'POST',
@@ -133,13 +139,30 @@ export class InternetBoxClient {
           headers,
           timeoutMs: this.timeoutMs,
         });
-        if (!this.fixedScheme) {
+        // A redirect or a page that is not JSON: not the web services here.
+        if (
+          !last &&
+          ((response.status >= 300 && response.status < 400) ||
+            parseJson(response.body) === undefined)
+        ) {
+          lastResponse = response;
+          continue;
+        }
+        if (!this.fixedScheme && parseJson(response.body) !== undefined) {
           this.scheme = scheme;
         }
         return response;
       } catch (err) {
         lastError = networkError(err, where);
+        // Only a refusal or a TLS mismatch means "not this scheme". A timeout
+        // may be a slow box: falling back would send a login a second time.
+        if (!FALLBACK_CODES.test(lastError.code ?? '')) {
+          break;
+        }
       }
+    }
+    if (lastResponse) {
+      return lastResponse;
     }
     // Nothing answered: try both again next time.
     if (!this.fixedScheme) {
@@ -221,7 +244,9 @@ export class InternetBoxClient {
         return await this.callOnce(service, method, parameters);
       } catch (again) {
         if (again instanceof NeedsSession) {
-          throw new BoxError(ERROR_KINDS.PROTOCOL, `${again.message}: refused even after login`);
+          throw new BoxError(ERROR_KINDS.PROTOCOL, `${again.message}: refused even after login`, {
+            afterPassword: true,
+          });
         }
         throw again;
       }
